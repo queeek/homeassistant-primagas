@@ -1,0 +1,25 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Primagas Tank Monitor",
+        "description": "Set up your Primagas tank monitoring integration.\n\nYou will need:\n- Your Primagas login credentials\n- Account ID (found in your Primagas portal)\n- Delivery Point ID (usually same as Account ID + '_T_1')\n- Asset ID (usually same as Account ID + '_T_1')\n\nExample: If your account ID is '821465', then:\n- Delivery Point ID: '821465_T_1'\n- Asset ID: '821465_T_1'",
+        "data": {
+          "username": "Username",
+          "password": "Password",
+          "account_id": "Account ID",
+          "delivery_point_id": "Delivery Point ID",
+          "asset_id": "Asset ID"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Failed to connect to Primagas API. Please check your network connection and try again.",
+      "invalid_auth": "Invalid authentication credentials. Please check your username and password.",
+      "unknown": "Unexpected error occurred. Please try again."
+    },
+    "abort": {
+      "already_configured": "This Primagas tank is already configured."
+    }
+  }
+}

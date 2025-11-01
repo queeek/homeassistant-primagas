@@ -1,0 +1,15 @@
+{
+  "domain": "primagas",
+  "name": "Primagas",
+  "codeowners": ["@primagas"],
+  "config_flow": true,
+  "dependencies": [],
+  "documentation": "https://github.com/primagas/homeassistant-primagas",
+  "integration_type": "hub",
+  "iot_class": "cloud_polling",
+  "requirements": [
+    "aiohttp>=3.8.0",
+    "yarl>=1.6.0"
+  ],
+  "version": "1.0.0"
+}
