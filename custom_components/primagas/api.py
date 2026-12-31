@@ -2,19 +2,15 @@
 from __future__ import annotations
 
 import logging
-from datetime import datetime
+import asyncio
 from typing import Any, Dict, Optional
 
 import aiohttp
 
-from .auth import PrimagasAuth
+from .auth import PrimagasAuth, PrimagasAuthError
 from .const import API_BASE_URL, BUSINESS_UNIT
 
 _LOGGER = logging.getLogger(__name__)
-
-
-class PrimagasAuthError(Exception):
-    """Authentication error."""
 
 
 class PrimagasAPIError(Exception):
@@ -40,6 +36,7 @@ class PrimagasAPI:
         self.asset_id = asset_id
         self.session: Optional[aiohttp.ClientSession] = None
         self.auth: Optional[PrimagasAuth] = None
+        self._auth_lock = asyncio.Lock()
 
     async def _get_session(self) -> aiohttp.ClientSession:
         """Get or create aiohttp session."""
@@ -47,12 +44,13 @@ class PrimagasAPI:
             self.session = aiohttp.ClientSession(
                 timeout=aiohttp.ClientTimeout(total=30)
             )
+            self.auth = None
         return self.session
 
     async def _get_auth(self) -> PrimagasAuth:
         """Get or create auth handler."""
+        session = await self._get_session()
         if self.auth is None:
-            session = await self._get_session()
             self.auth = PrimagasAuth(session)
         return self.auth
 
@@ -65,33 +63,29 @@ class PrimagasAPI:
         """Authenticate with Primagas API using OAuth2 flow."""
         try:
             auth = await self._get_auth()
-            
-            # For now, return the authorization URL for manual token extraction
-            auth_url = auth.get_authorization_url()
-            _LOGGER.warning(
-                "OAuth2 flow requires manual intervention. "
-                "Please visit this URL and extract tokens manually: %s",
-                auth_url
-            )
-            
-            # In a production environment, you would implement proper OAuth2 flow
-            # or provide a way for users to manually input tokens
-            return False
-            
-        except Exception as err:
-            _LOGGER.error("Authentication failed: %s", err)
-            raise PrimagasAuthError(f"Authentication failed: {err}") from err
+            await auth.authenticate(self.username, self.password)
+            return True
+        except (aiohttp.ClientError, asyncio.TimeoutError) as err:
+            raise PrimagasAPIError("Could not connect to Primagas sign-in service") from err
 
     def set_tokens(self, access_token: str, refresh_token: str = None) -> None:
         """Set authentication tokens manually."""
         if self.auth:
             self.auth.set_tokens(access_token, refresh_token)
 
-    async def _ensure_authenticated(self) -> None:
+    async def _ensure_authenticated(self, force_refresh: bool = False) -> None:
         """Ensure we have a valid access token."""
-        auth = await self._get_auth()
-        if not await auth.ensure_valid_token():
-            raise PrimagasAuthError("No valid authentication token available")
+        async with self._auth_lock:
+            auth = await self._get_auth()
+            if not force_refresh and auth.is_token_valid():
+                return
+            if auth.refresh_token:
+                try:
+                    await auth.refresh_access_token()
+                    return
+                except PrimagasAuthError:
+                    _LOGGER.info("Primagas token renewal rejected; signing in again")
+            await self.authenticate()
 
     async def get_tank_readings(self) -> Dict[str, Any]:
         """Get tank readings from the API."""
@@ -119,13 +113,13 @@ class PrimagasAPI:
                 if response.status == 401:
                     # Token expired, try to refresh
                     _LOGGER.info("Token expired, attempting to refresh")
-                    if await auth.ensure_valid_token():
-                        headers = auth.get_auth_headers()
-                        async with session.get(api_url, headers=headers, params=params) as retry_response:
-                            retry_response.raise_for_status()
-                            data = await retry_response.json()
-                    else:
-                        raise PrimagasAuthError("Failed to refresh authentication token")
+                    await self._ensure_authenticated(force_refresh=True)
+                    headers = auth.get_auth_headers()
+                    async with session.get(api_url, headers=headers, params=params) as retry_response:
+                        if retry_response.status == 401:
+                            raise PrimagasAuthError("Primagas rejected the renewed access token")
+                        retry_response.raise_for_status()
+                        data = await retry_response.json()
                 elif response.status == 200:
                     data = await response.json()
                 else:
@@ -138,9 +132,10 @@ class PrimagasAPI:
                 
         except PrimagasAuthError:
             raise
-        except aiohttp.ClientError as err:
-            _LOGGER.error("API request failed: %s", err)
-            raise PrimagasAPIError(f"API request failed: {err}") from err
+        except PrimagasAPIError:
+            raise
+        except (aiohttp.ClientError, asyncio.TimeoutError) as err:
+            raise PrimagasAPIError("Could not retrieve Primagas tank readings") from err
         except Exception as err:
             _LOGGER.error("Unexpected error getting tank readings: %s", err)
             raise PrimagasAPIError(f"Unexpected error: {err}") from err
@@ -220,9 +215,5 @@ class PrimagasAPI:
 
     async def test_connection(self) -> bool:
         """Test the connection to the API."""
-        try:
-            data = await self.get_tank_readings()
-            return data is not None
-        except Exception as err:
-            _LOGGER.error("Connection test failed: %s", err)
-            return False
+        data = await self.get_tank_readings()
+        return data is not None

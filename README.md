@@ -70,7 +70,13 @@ This integration uses the Primagas API endpoints:
 
 ## Authentication Note
 
-⚠️ **Important**: The OAuth2 authentication flow is currently simplified in this implementation. For production use, you may need to manually extract authentication tokens from your browser session after logging in to the Primagas portal.
+The integration signs in with your Primagas username and password using the portal's
+OAuth2 authorization-code flow with PKCE. Tokens are obtained automatically, renewed
+when necessary, and kept in memory. No manual token extraction is required.
+
+Your account must support the portal's email/password sign-in. Interactive steps
+such as password resets or additional verification must be completed in the
+customer portal before retrying setup in Home Assistant.
 
 ## Troubleshooting
 
@@ -81,7 +87,7 @@ This integration uses the Primagas API endpoints:
    - Check that your account has access to the customer portal
 
 2. **Cannot Connect**
-   - Verify your internet connection
+   - Verify your internet connection and access to `login.primagas.de`
    - Check that the Primagas API is accessible
    - Ensure your Account ID, Delivery Point ID, and Asset ID are correct
 
@@ -112,7 +118,7 @@ If you encounter issues:
 This integration is built using:
 
 - Home Assistant's integration framework
-- OAuth2 authentication (simplified)
+- OAuth2 authorization-code authentication with PKCE and automatic token renewal
 - Async HTTP requests with aiohttp
 - Data update coordinator for efficient polling
 

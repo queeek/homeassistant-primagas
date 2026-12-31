@@ -9,7 +9,7 @@ from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
-from .api import PrimagasAPI
+from .api import PrimagasAPI, PrimagasAuthError, PrimagasAPIError
 from .const import DOMAIN
 
 _LOGGER = logging.getLogger(__name__)
@@ -36,7 +36,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     coordinator = PrimagasDataUpdateCoordinator(hass, api)
 
     # Fetch initial data so we have data when entities subscribe
-    await coordinator.async_config_entry_first_refresh()
+    try:
+        await coordinator.async_config_entry_first_refresh()
+    except Exception:
+        await api.close()
+        raise
 
     hass.data[DOMAIN][entry.entry_id] = coordinator
 
@@ -49,7 +53,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Unload a config entry."""
     if unload_ok := await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
-        hass.data[DOMAIN].pop(entry.entry_id)
+        coordinator = hass.data[DOMAIN].pop(entry.entry_id)
+        await coordinator.api.close()
 
     return unload_ok
 
@@ -71,5 +76,5 @@ class PrimagasDataUpdateCoordinator(DataUpdateCoordinator):
         """Update data via library."""
         try:
             return await self.api.get_tank_readings()
-        except Exception as exception:
+        except (PrimagasAuthError, PrimagasAPIError) as exception:
             raise UpdateFailed(exception) from exception
