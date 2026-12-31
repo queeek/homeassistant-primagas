@@ -3,12 +3,15 @@ from __future__ import annotations
 
 import logging
 import asyncio
+import re
+from html import unescape
 from typing import Any, Dict, Optional
 
 import aiohttp
+from yarl import URL
 
 from .auth import PrimagasAuth, PrimagasAuthError
-from .const import API_BASE_URL, BUSINESS_UNIT
+from .const import API_BASE_URL, BUSINESS_UNIT, PORTAL_URL
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -36,6 +39,7 @@ class PrimagasAPI:
         self.asset_id = asset_id
         self.session: Optional[aiohttp.ClientSession] = None
         self.auth: Optional[PrimagasAuth] = None
+        self._subscription_key: str | None = None
         self._auth_lock = asyncio.Lock()
 
     async def _get_session(self) -> aiohttp.ClientSession:
@@ -47,6 +51,7 @@ class PrimagasAPI:
                 cookie_jar=aiohttp.CookieJar(quote_cookie=False),
             )
             self.auth = None
+            self._subscription_key = None
         return self.session
 
     async def _get_auth(self) -> PrimagasAuth:
@@ -89,12 +94,58 @@ class PrimagasAPI:
                     _LOGGER.info("Primagas token renewal rejected; signing in again")
             await self.authenticate()
 
+    async def _get_api_headers(self) -> dict[str, str]:
+        """Include the gateway headers published by the customer portal."""
+        async with self._auth_lock:
+            session = await self._get_session()
+            if self._subscription_key is None:
+                async with session.get(PORTAL_URL, allow_redirects=False) as response:
+                    if response.status != 200:
+                        raise PrimagasAPIError(
+                            f"Could not load Primagas portal configuration (HTTP {response.status})"
+                        )
+                    page = await response.text()
+                portal = URL(PORTAL_URL)
+                scripts = [
+                    portal.join(URL(unescape(src)))
+                    for src in re.findall(
+                        r"""<script\b[^>]*\bsrc=["']([^"']+)["']""", page, re.IGNORECASE
+                    )
+                ]
+                app_scripts = [
+                    url for url in scripts
+                    if url.origin() == portal.origin()
+                    and re.fullmatch(r"/_next/static/chunks/pages/_app-[^/]+\.js", url.path)
+                ]
+                if len(app_scripts) != 1:
+                    raise PrimagasAPIError("Could not locate Primagas portal API configuration")
+                async with session.get(app_scripts[0], allow_redirects=False) as response:
+                    if response.status != 200:
+                        raise PrimagasAPIError(
+                            f"Could not load Primagas portal application (HTTP {response.status})"
+                        )
+                    script = await response.text()
+                match = re.search(
+                    r"""restApiHeaders\s*:\s*\{[^{}]*["']Ocp-Apim-Subscription-Key["']"""
+                    r"""\s*:\s*String\(\s*["']([0-9a-fA-F]{32})["']\s*\)""",
+                    script,
+                )
+                if not match:
+                    raise PrimagasAPIError("Could not read Primagas portal API subscription key")
+                self._subscription_key = match.group(1)
+            auth = await self._get_auth()
+            return {
+                **auth.get_auth_headers(),
+                "cp-client": "web",
+                "assetType": "Tank",
+                "Ocp-Apim-Subscription-Key": self._subscription_key,
+            }
+
     async def get_tank_readings(self) -> Dict[str, Any]:
         """Get tank readings from the API."""
         try:
             await self._ensure_authenticated()
             session = await self._get_session()
-            auth = await self._get_auth()
             
             # Build API URL
             api_url = (
@@ -104,33 +155,32 @@ class PrimagasAPI:
                 f"/assets/{self.asset_id}/readings"
             )
             
-            # Add filter parameter if needed
-            params = {"$filter": ""}  # You can add filters here if needed
-            
-            headers = auth.get_auth_headers()
-            
             _LOGGER.debug("Making API request to: %s", api_url)
-            
-            async with session.get(api_url, headers=headers, params=params) as response:
-                if response.status == 401:
-                    # Token expired, try to refresh
-                    _LOGGER.info("Token expired, attempting to refresh")
-                    await self._ensure_authenticated(force_refresh=True)
-                    headers = auth.get_auth_headers()
-                    async with session.get(api_url, headers=headers, params=params) as retry_response:
-                        if retry_response.status == 401:
-                            raise PrimagasAuthError("Primagas rejected the renewed access token")
-                        retry_response.raise_for_status()
-                        data = await retry_response.json()
-                elif response.status == 200:
-                    data = await response.json()
-                else:
-                    error_text = await response.text()
-                    _LOGGER.error("API request failed: %s - %s", response.status, error_text)
+
+            for attempt in range(2):
+                headers = await self._get_api_headers()
+                async with session.get(
+                    api_url, headers=headers, allow_redirects=False
+                ) as response:
+                    if response.status == 200:
+                        data = await response.json()
+                        return self._parse_tank_data(data)
+                    if response.status == 401:
+                        challenge = response.headers.get("WWW-Authenticate", "").lower()
+                        if "azureapimanagementkey" in challenge:
+                            if attempt == 0:
+                                self._subscription_key = None
+                                _LOGGER.info("Primagas gateway key rejected; reloading portal configuration")
+                                continue
+                            raise PrimagasAPIError("Primagas API gateway rejected the subscription key")
+                        if attempt == 0:
+                            _LOGGER.info("Primagas access token rejected; renewing authentication")
+                            await self._ensure_authenticated(force_refresh=True)
+                            continue
+                        raise PrimagasAuthError("Primagas rejected the renewed access token")
                     response.raise_for_status()
-                
-                _LOGGER.debug("API response received: %s", data)
-                return self._parse_tank_data(data)
+                    raise PrimagasAPIError(f"Unexpected Primagas API response (HTTP {response.status})")
+            raise PrimagasAPIError("Primagas API request failed after retry")
                 
         except PrimagasAuthError:
             raise

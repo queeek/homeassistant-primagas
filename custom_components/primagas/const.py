@@ -10,6 +10,7 @@ CONF_ASSET_ID = "asset_id"
 # API URLs
 LOGIN_URL = "https://login.primagas.de/depgprodaadb2c.onmicrosoft.com/b2c_1a_signinorsignup/oauth2/v2.0/authorize"
 API_BASE_URL = "https://api.shvenergy.com/assets-api/v1"
+PORTAL_URL = "https://kunden.primagas.de"
 REDIRECT_URI = "https://kunden.primagas.de/api/auth/callback/azureadb2c"
 
 # OAuth2 parameters
