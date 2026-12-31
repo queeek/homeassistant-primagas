@@ -21,6 +21,9 @@ after a Home Assistant restart.
 
 - **Invalid authentication**: Check the credentials and complete any interactive
   steps in the customer portal before retrying.
+- **Sign-in request rejected (HTTP 400)**: Update to integration version 1.0.2 or
+  newer and restart Home Assistant. Earlier versions quoted authentication cookies,
+  which Azure AD B2C rejects before it checks your credentials.
 - **Cannot connect**: Check that Home Assistant can reach `login.primagas.de`
   and `api.shvenergy.com`. Also verify your account and tank IDs.
 

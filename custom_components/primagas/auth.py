@@ -106,7 +106,9 @@ class PrimagasAuth:
             allow_redirects=False,
         ) as response:
             if response.status in (400, 401, 403):
-                raise PrimagasAuthError("Primagas rejected the sign-in request")
+                raise PrimagasAuthError(
+                    f"Primagas rejected the sign-in request (HTTP {response.status})"
+                )
             response.raise_for_status()
             try:
                 result = await response.json(content_type=None)

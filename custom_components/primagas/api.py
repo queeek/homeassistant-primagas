@@ -42,7 +42,9 @@ class PrimagasAPI:
         """Get or create aiohttp session."""
         if self.session is None or self.session.closed:
             self.session = aiohttp.ClientSession(
-                timeout=aiohttp.ClientTimeout(total=30)
+                timeout=aiohttp.ClientTimeout(total=30),
+                # Azure AD B2C rejects quoted cookie values.
+                cookie_jar=aiohttp.CookieJar(quote_cookie=False),
             )
             self.auth = None
         return self.session
