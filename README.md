@@ -92,6 +92,8 @@ This integration uses the Primagas API endpoints:
 The integration signs in with your Primagas username and password using the portal's
 OAuth2 authorization-code flow with PKCE. Tokens are obtained automatically, renewed
 when necessary, and kept in memory. No manual token extraction is required.
+The API gateway subscription key is read from the portal's current application
+configuration at runtime; it is not stored in this repository or entered manually.
 
 Your account must support the portal's email/password sign-in. Interactive steps
 such as password resets or additional verification must be completed in the
@@ -144,6 +146,11 @@ This integration is built using:
 ## License
 
 This project is licensed under the MIT License.
+The Primagas branding images in `custom_components/primagas/brand` are original
+Primagas assets, not covered by this project's MIT license:
+[logo](https://cdn.primagas.de/shvenergy-06p7sbdm/media/sites/germany/logo/primagas_de_logo.svg)
+and [icon](https://cdn.primagas.de/shvenergy-06p7sbdm/media/sites/germany/logo/primagas_de_icon_192.png).
+All rights to these assets remain with their respective owners.
 
 ## Disclaimer
 
