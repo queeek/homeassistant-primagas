@@ -87,8 +87,11 @@ The integration creates the following sensors:
 - **Estimated Remaining Days**: The portal's stock forecast
 - **Predicted Order / Delivery / Runout**: The portal's forecast dates
 - **Last Internal / External Inspection**: The tank's inspection dates
+- **Container Number (Behälternummer)**: The selected Asset ID (diagnostic)
+- **Installation Number (Anlagennummer)**: The portal's `assetNumber` (diagnostic),
+  not a serial number
 
-Tank number, status, telemetry availability, installation type, color, maximum
+Installation number, status, telemetry availability, installation type, color, maximum
 filling level/volume, and replenishment information are available as sensor
 attributes. Forecasts are estimates from Primagas, not new meter measurements.
 Missing optional values are marked unavailable rather than invented.

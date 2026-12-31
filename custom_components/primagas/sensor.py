@@ -24,6 +24,18 @@ _LOGGER = logging.getLogger(__name__)
 
 SENSOR_DESCRIPTIONS: tuple[SensorEntityDescription, ...] = (
     SensorEntityDescription(
+        key="asset_id",
+        translation_key="asset_id",
+        icon="mdi:propane-tank",
+        entity_category=EntityCategory.DIAGNOSTIC,
+    ),
+    SensorEntityDescription(
+        key="asset_number",
+        translation_key="asset_number",
+        icon="mdi:identifier",
+        entity_category=EntityCategory.DIAGNOSTIC,
+    ),
+    SensorEntityDescription(
         key="tank_level",
         translation_key="tank_level",
         native_unit_of_measurement=PERCENTAGE,
@@ -134,7 +146,7 @@ class PrimagasSensor(CoordinatorEntity[PrimagasDataUpdateCoordinator], SensorEnt
             "name": f"Primagas Tank {asset_info.get('asset_number') or config_entry.data['asset_id']}",
             "manufacturer": "Primagas",
             "model": "Gas Tank",
-            "serial_number": asset_info.get("asset_number"),
+            "serial_number": None,
         }
 
     @property
@@ -143,6 +155,10 @@ class PrimagasSensor(CoordinatorEntity[PrimagasDataUpdateCoordinator], SensorEnt
         if not self.coordinator.data:
             return None
 
+        if self.entity_description.key == "asset_id":
+            return self._config_entry.data["asset_id"]
+        if self.entity_description.key == "asset_number":
+            return self.coordinator.data["asset_info"].get("asset_number")
         return self.coordinator.data.get(self.entity_description.key)
 
     @property

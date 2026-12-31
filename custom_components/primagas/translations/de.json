@@ -70,6 +70,8 @@
   },
   "entity": {
     "sensor": {
+      "asset_id": {"name": "Behälternummer"},
+      "asset_number": {"name": "Anlagennummer"},
       "tank_level": {"name": "Füllstand"},
       "tank_volume": {"name": "Tankinhalt"},
       "last_reading": {"name": "Letzte Messung"},
