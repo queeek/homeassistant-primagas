@@ -1,15 +1,13 @@
 {
   "domain": "primagas",
   "name": "Primagas",
-  "codeowners": ["@primagas"],
+  "codeowners": ["@queeek"],
   "config_flow": true,
   "dependencies": [],
-  "documentation": "https://github.com/primagas/homeassistant-primagas",
+  "documentation": "https://github.com/queeek/homeassistant-primagas",
+  "issue_tracker": "https://github.com/queeek/homeassistant-primagas/issues",
   "integration_type": "hub",
   "iot_class": "cloud_polling",
-  "requirements": [
-    "aiohttp>=3.8.0",
-    "yarl>=1.6.0"
-  ],
-  "version": "1.0.0"
+  "requirements": [],
+  "version": "1.0.1"
 }

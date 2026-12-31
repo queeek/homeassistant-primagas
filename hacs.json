@@ -1,9 +1,6 @@
 {
   "name": "Primagas",
   "content_in_root": false,
-  "filename": "primagas.zip",
   "country": ["DE"],
-  "domains": ["sensor"],
-  "iot_class": "Cloud Polling",
   "homeassistant": "2023.1.0"
 }

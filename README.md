@@ -12,16 +12,35 @@ This custom integration allows you to monitor your Primagas gas tank levels dire
 
 ## Installation
 
-### HACS (Recommended)
+### HACS Marketplace (Recommended)
 
-1. Open HACS in your Home Assistant instance
-2. Go to "Integrations"
-3. Click the three dots in the top right corner
-4. Select "Custom repositories"
-5. Add this repository URL and select "Integration" as the category
-6. Click "Add"
-7. Find "Primagas" in the integration list and install it
-8. Restart Home Assistant
+The GitHub repository must be publicly accessible. Private repositories cannot be
+installed through HACS, including its marketplace interface.
+
+1. Open HACS from the Home Assistant sidebar.
+2. If Primagas is not listed, open the three-dot menu and select **Custom repositories**.
+3. Add `https://github.com/queeek/homeassistant-primagas` with type **Integration**.
+4. Search the HACS repository table for **Primagas** and open its details.
+5. Select **Download**, choose the latest version of the default branch (`main`),
+   and confirm the download.
+6. Restart Home Assistant.
+7. Go to **Settings > Devices & services > Add integration** and select **Primagas**.
+
+HACS downloads `custom_components/primagas` directly from the repository; a
+`primagas.zip` release asset is not required. Adding this repository to HACS does
+not automatically include it in the default marketplace catalog.
+
+#### Updating an existing HACS installation
+
+After the changes have been pushed to GitHub, find Primagas in HACS and select
+**Update information** from its three-dot menu. Then select **Redownload** and
+choose `main` (not the old `f9d8b5b` revision). Restart Home Assistant afterward.
+
+If HACS reports that `hacs.json` is missing, verify that
+https://raw.githubusercontent.com/queeek/homeassistant-primagas/main/hacs.json
+is accessible without signing in to GitHub. A 404 can mean that the repository is
+private or that the selected revision has not been published; it does not
+necessarily mean the local file is missing.
 
 ### Manual Installation
 
