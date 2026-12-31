@@ -17,8 +17,13 @@ instead of treating it as an incorrect password.
 1. Confirm you can sign in at https://kunden.primagas.de with your email and password.
 2. Complete any password reset or additional verification requested by the portal.
 3. Add the Primagas integration in Home Assistant.
-4. Enter your username, password, Account ID, Delivery Point ID, and Asset ID.
-   Use the exact IDs from your portal; do not assume all accounts use `_T_1`.
+4. Enter your username and password. The Account ID is read automatically from
+   the portal's authenticated user info. If several accounts are linked to your
+   login, select one in the next step.
+5. Leave Delivery Point ID and Asset ID blank to read the actual delivery points
+   and tank assets from the selected account. Single results are selected
+   automatically; multiple results are presented for selection. You may override
+   either ID manually in the initial form.
 
 No browser token extraction, manual token configuration, or OAuth callback URL
 registration is needed. Tokens stay in memory; the integration signs in again
@@ -32,7 +37,12 @@ after a Home Assistant restart.
   newer and restart Home Assistant. Earlier versions quoted authentication cookies,
   which Azure AD B2C rejects before it checks your credentials.
 - **Cannot connect**: Check that Home Assistant can reach `login.primagas.de`,
-  `kunden.primagas.de`, and `api.shvenergy.com`. Also verify your account and tank IDs.
+  `kunden.primagas.de`, `func-euw-nl-hq-p-custidentityapi.azurewebsites.net`, and
+  `api.shvenergy.com`. Also verify your tank IDs.
+- **No linked accounts**: Check that the same login has access to a customer
+  account in the Primagas portal.
+- **No delivery points or tanks**: Check the selected account and delivery point
+  in the portal. Only tank assets can be monitored by this integration.
 - **Renewed access token rejected**: Update to version 1.0.3 or newer and restart
   Home Assistant. Earlier versions omitted the required API gateway headers.
 

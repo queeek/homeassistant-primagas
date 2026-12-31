@@ -6,10 +6,13 @@ DOMAIN = "primagas"
 CONF_ACCOUNT_ID = "account_id"
 CONF_DELIVERY_POINT_ID = "delivery_point_id"
 CONF_ASSET_ID = "asset_id"
+CONF_SCAN_INTERVAL = "scan_interval"
 
 # API URLs
 LOGIN_URL = "https://login.primagas.de/depgprodaadb2c.onmicrosoft.com/b2c_1a_signinorsignup/oauth2/v2.0/authorize"
 API_BASE_URL = "https://api.shvenergy.com/assets-api/v1"
+CUSTOMER_PORTALS_API_BASE_URL = "https://api.shvenergy.com/customer-portals-api/v1"
+USER_INFO_URL = "https://func-euw-nl-hq-p-custidentityapi.azurewebsites.net/api/user-info"
 PORTAL_URL = "https://kunden.primagas.de"
 REDIRECT_URI = "https://kunden.primagas.de/api/auth/callback/azureadb2c"
 
@@ -25,30 +28,5 @@ SCOPES = [
     "https://depgprodaadb2c.onmicrosoft.com/customer-portal/customer-portal-sitecore"
 ]
 
-# Sensor types
-SENSOR_TYPES = {
-    "tank_level": {
-        "name": "Tank Level",
-        "unit": "%",
-        "icon": "mdi:propane-tank",
-        "device_class": None,
-        "state_class": "measurement",
-    },
-    "tank_volume": {
-        "name": "Tank Volume",
-        "unit": "L",
-        "icon": "mdi:propane-tank",
-        "device_class": None,
-        "state_class": "measurement",
-    },
-    "last_reading": {
-        "name": "Last Reading",
-        "unit": None,
-        "icon": "mdi:clock-outline",
-        "device_class": "timestamp",
-        "state_class": None,
-    },
-}
-
 # Default values
-DEFAULT_SCAN_INTERVAL = 30  # minutes
+DEFAULT_SCAN_INTERVAL = 180  # minutes

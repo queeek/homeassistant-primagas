@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import logging
-from datetime import datetime
 from typing import Any
 
 from homeassistant.components.sensor import (
@@ -12,37 +11,83 @@ from homeassistant.components.sensor import (
     SensorStateClass,
 )
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import PERCENTAGE, UnitOfVolume
+from homeassistant.const import PERCENTAGE, UnitOfVolume, UnitOfTime
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
-from homeassistant.util import dt as dt_util
+from homeassistant.helpers.entity import EntityCategory
 
 from . import PrimagasDataUpdateCoordinator
-from .const import DOMAIN, SENSOR_TYPES
+from .const import DOMAIN
 
 _LOGGER = logging.getLogger(__name__)
 
 SENSOR_DESCRIPTIONS: tuple[SensorEntityDescription, ...] = (
     SensorEntityDescription(
         key="tank_level",
-        name="Tank Level",
+        translation_key="tank_level",
         native_unit_of_measurement=PERCENTAGE,
         icon="mdi:propane-tank",
         state_class=SensorStateClass.MEASUREMENT,
     ),
     SensorEntityDescription(
         key="tank_volume",
-        name="Tank Volume",
+        translation_key="tank_volume",
         native_unit_of_measurement=UnitOfVolume.LITERS,
         icon="mdi:propane-tank",
         state_class=SensorStateClass.MEASUREMENT,
     ),
     SensorEntityDescription(
         key="last_reading",
-        name="Last Reading",
+        translation_key="last_reading",
         icon="mdi:clock-outline",
         device_class=SensorDeviceClass.TIMESTAMP,
+    ),
+    SensorEntityDescription(
+        key="tank_capacity",
+        translation_key="tank_capacity",
+        native_unit_of_measurement=UnitOfVolume.LITERS,
+        icon="mdi:propane-tank",
+        entity_category=EntityCategory.DIAGNOSTIC,
+    ),
+    SensorEntityDescription(
+        key="remaining_days",
+        translation_key="remaining_days",
+        native_unit_of_measurement=UnitOfTime.DAYS,
+        device_class=SensorDeviceClass.DURATION,
+        state_class=SensorStateClass.MEASUREMENT,
+    ),
+    SensorEntityDescription(
+        key="next_delivery",
+        translation_key="next_delivery",
+        icon="mdi:truck-delivery",
+        device_class=SensorDeviceClass.TIMESTAMP,
+    ),
+    SensorEntityDescription(
+        key="next_order",
+        translation_key="next_order",
+        icon="mdi:calendar-check",
+        device_class=SensorDeviceClass.TIMESTAMP,
+    ),
+    SensorEntityDescription(
+        key="predicted_runout",
+        translation_key="predicted_runout",
+        icon="mdi:calendar-alert",
+        device_class=SensorDeviceClass.TIMESTAMP,
+    ),
+    SensorEntityDescription(
+        key="last_inner_maintenance",
+        translation_key="last_inner_maintenance",
+        icon="mdi:wrench",
+        device_class=SensorDeviceClass.TIMESTAMP,
+        entity_category=EntityCategory.DIAGNOSTIC,
+    ),
+    SensorEntityDescription(
+        key="last_outer_maintenance",
+        translation_key="last_outer_maintenance",
+        icon="mdi:wrench",
+        device_class=SensorDeviceClass.TIMESTAMP,
+        entity_category=EntityCategory.DIAGNOSTIC,
     ),
 )
 
@@ -66,6 +111,8 @@ async def async_setup_entry(
 class PrimagasSensor(CoordinatorEntity[PrimagasDataUpdateCoordinator], SensorEntity):
     """Representation of a Primagas sensor."""
 
+    _attr_has_entity_name = True
+
     def __init__(
         self,
         coordinator: PrimagasDataUpdateCoordinator,
@@ -81,18 +128,14 @@ class PrimagasSensor(CoordinatorEntity[PrimagasDataUpdateCoordinator], SensorEnt
         self._attr_unique_id = f"{config_entry.entry_id}_{description.key}"
         
         # Set device info
+        asset_info = coordinator.data["asset_info"]
         self._attr_device_info = {
             "identifiers": {(DOMAIN, config_entry.entry_id)},
-            "name": f"Primagas Tank {config_entry.data['asset_id']}",
+            "name": f"Primagas Tank {asset_info.get('asset_number') or config_entry.data['asset_id']}",
             "manufacturer": "Primagas",
             "model": "Gas Tank",
-            "sw_version": "1.0.0",
+            "serial_number": asset_info.get("asset_number"),
         }
-
-    @property
-    def name(self) -> str:
-        """Return the name of the sensor."""
-        return f"Primagas {self.entity_description.name}"
 
     @property
     def native_value(self) -> Any:
@@ -100,28 +143,7 @@ class PrimagasSensor(CoordinatorEntity[PrimagasDataUpdateCoordinator], SensorEnt
         if not self.coordinator.data:
             return None
 
-        data = self.coordinator.data
-        key = self.entity_description.key
-
-        if key == "tank_level":
-            return data.get("tank_level")
-        elif key == "tank_volume":
-            return data.get("tank_volume")
-        elif key == "last_reading":
-            timestamp = data.get("last_reading")
-            if timestamp:
-                try:
-                    # Try to parse the timestamp
-                    if isinstance(timestamp, str):
-                        return dt_util.parse_datetime(timestamp)
-                    elif isinstance(timestamp, datetime):
-                        return timestamp
-                except (ValueError, TypeError):
-                    _LOGGER.warning("Could not parse timestamp: %s", timestamp)
-                    return None
-            return None
-
-        return None
+        return self.coordinator.data.get(self.entity_description.key)
 
     @property
     def extra_state_attributes(self) -> dict[str, Any] | None:
@@ -141,13 +163,14 @@ class PrimagasSensor(CoordinatorEntity[PrimagasDataUpdateCoordinator], SensorEnt
             "delivery_point_id": self._config_entry.data["delivery_point_id"],
             "asset_id": self._config_entry.data["asset_id"],
         })
+        attributes.update(self.coordinator.data["asset_info"])
 
         return attributes
 
     @property
     def available(self) -> bool:
         """Return if entity is available."""
-        return self.coordinator.last_update_success
+        return super().available and self.native_value is not None
 
     async def async_added_to_hass(self) -> None:
         """When entity is added to hass."""

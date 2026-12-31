@@ -73,7 +73,7 @@ class PrimagasAuth:
     async def authenticate(self, username: str, password: str) -> None:
         """Sign in through the portal's Azure AD B2C form using PKCE."""
         async with self.session.get(
-            self.get_authorization_url(), allow_redirects=False
+            self.get_authorization_url(), allow_redirects=False, timeout=30
         ) as response:
             response.raise_for_status()
             page = await response.text()
@@ -104,6 +104,7 @@ class PrimagasAuth:
             headers={"X-CSRF-TOKEN": csrf},
             data={"request_type": "RESPONSE", "signInName": username, "password": password},
             allow_redirects=False,
+            timeout=30,
         ) as response:
             if response.status in (400, 401, 403):
                 raise PrimagasAuthError(
@@ -121,7 +122,9 @@ class PrimagasAuth:
             {**params, "csrf_token": csrf, "rememberMe": "false"}
         )
         for _ in range(10):
-            async with self.session.get(url, allow_redirects=False) as response:
+            async with self.session.get(
+                url, allow_redirects=False, timeout=30
+            ) as response:
                 response.raise_for_status()
                 location = response.headers.get("Location")
                 if response.status not in (301, 302, 303, 307, 308) or not location:
@@ -144,7 +147,7 @@ class PrimagasAuth:
         """Request and validate tokens without logging credentials or tokens."""
         token_url = LOGIN_URL.replace("/authorize", "/token")
         async with self.session.post(
-            token_url, data=data, allow_redirects=False
+            token_url, data=data, allow_redirects=False, timeout=30
         ) as response:
             if 300 <= response.status < 400:
                 raise PrimagasAuthError("Unexpected Primagas token redirect")
@@ -230,7 +233,7 @@ class PrimagasAuth:
             "Content-Type": "application/json",
         }
 
-    def set_tokens(self, access_token: str, refresh_token: str = None, expires_in: int = 3600) -> None:
+    def set_tokens(self, access_token: str, refresh_token: str | None = None, expires_in: int = 3600) -> None:
         """Manually set tokens (for testing or manual token extraction)."""
         self.access_token = access_token
         self.refresh_token = refresh_token

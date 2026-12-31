@@ -3,23 +3,83 @@
     "step": {
       "user": {
         "title": "Primagas Tank Monitor",
-        "description": "Set up your Primagas tank monitoring integration.\n\nYou will need:\n- Your Primagas login credentials\n- Account ID (found in your Primagas portal)\n- Delivery Point ID (usually same as Account ID + '_T_1')\n- Asset ID (usually same as Account ID + '_T_1')\n\nExample: If your account ID is '821465', then:\n- Delivery Point ID: '821465_T_1'\n- Asset ID: '821465_T_1'",
+        "description": "Enter your Primagas credentials. The account, delivery point and tank are detected automatically. If several are available, you can choose them in the next steps.\n\nDelivery Point ID and Asset ID are optional manual overrides. Leave them blank for automatic discovery.",
         "data": {
           "username": "Username",
           "password": "Password",
-          "account_id": "Account ID",
-          "delivery_point_id": "Delivery Point ID",
+          "delivery_point_id": "Delivery Point ID (optional)",
+          "asset_id": "Asset ID (optional)"
+        }
+      },
+      "account": {
+        "title": "Select a Primagas account",
+        "description": "Several accounts are linked to your login. Select the account for this tank.",
+        "data": {
+          "account_id": "Account ID"
+        }
+      },
+      "delivery_point": {
+        "title": "Select a Primagas delivery point",
+        "description": "Several delivery points belong to the selected account. Select the delivery point for your tank.",
+        "data": {
+          "delivery_point_id": "Delivery Point ID"
+        }
+      },
+      "asset": {
+        "title": "Select a Primagas tank",
+        "description": "Several tanks belong to the selected delivery point. Select the tank to monitor.",
+        "data": {
           "asset_id": "Asset ID"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Sign in to Primagas again",
+        "description": "Enter your current Primagas credentials. Your existing tank configuration will be kept.",
+        "data": {
+          "username": "Username",
+          "password": "Password"
         }
       }
     },
     "error": {
-      "cannot_connect": "Failed to connect to Primagas API. Please check your network connection and try again.",
+      "cannot_connect": "Could not retrieve Primagas tank data. Check connectivity, your tank IDs, and the Home Assistant logs.",
       "invalid_auth": "Invalid authentication credentials. Please check your username and password.",
+      "no_accounts": "No accounts are linked to this login. Check your account access in the Primagas customer portal.",
+      "invalid_account": "Select one of the accounts linked to your login.",
+      "no_delivery_points": "No delivery points belong to this account. Check your access in the Primagas customer portal.",
+      "no_assets": "No tanks were found at this delivery point. Select another delivery point or check the Primagas customer portal.",
+      "invalid_delivery_point": "Select a delivery point from this account.",
+      "invalid_asset": "Select a tank from this delivery point.",
       "unknown": "Unexpected error occurred. Please try again."
     },
     "abort": {
-      "already_configured": "This Primagas tank is already configured."
+      "already_configured": "This Primagas tank is already configured.",
+      "reauth_successful": "Primagas authentication was updated successfully."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Primagas polling",
+        "description": "Set the interval in minutes. The default is 180 (three hours). Use 15 for polling every fifteen minutes.",
+        "data": {
+          "scan_interval": "Polling interval (minutes)"
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "tank_level": {"name": "Tank level"},
+      "tank_volume": {"name": "Tank volume"},
+      "last_reading": {"name": "Last reading"},
+      "tank_capacity": {"name": "Tank capacity"},
+      "remaining_days": {"name": "Estimated remaining days"},
+      "next_delivery": {"name": "Predicted delivery"},
+      "next_order": {"name": "Predicted order"},
+      "predicted_runout": {"name": "Predicted runout"},
+      "last_inner_maintenance": {"name": "Last internal inspection"},
+      "last_outer_maintenance": {"name": "Last external inspection"}
     }
   }
 }

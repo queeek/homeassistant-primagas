@@ -7,7 +7,8 @@ This custom integration allows you to monitor your Primagas gas tank levels dire
 - Monitor gas tank level percentage
 - Track tank volume in liters
 - View last reading timestamp
-- Automatic updates every 30 minutes
+- Automatic updates every three hours, configurable down to 15 minutes
+- Tank capacity, remaining-days and delivery/runout forecasts, and inspection dates
 - German and English language support
 
 ## Installation
@@ -59,26 +60,52 @@ necessarily mean the local file is missing.
 
 - **Username**: Your Primagas login username
 - **Password**: Your Primagas login password
-- **Account ID**: Your account ID (found in your Primagas customer portal)
-- **Delivery Point ID**: Usually your Account ID + "_T_1" (e.g., "821465_T_1")
-- **Asset ID**: Usually your Account ID + "_T_1" (e.g., "821465_T_1")
+- **Delivery Point ID (optional)**: Read from the selected account when left blank
+- **Asset ID (optional)**: Read from the selected delivery point when left blank
 
-### Finding Your IDs
+The Account ID is read automatically after sign-in. A single linked account is
+selected automatically; if several accounts are linked, setup shows an account
+selection step. No linked accounts produces an explicit setup error.
 
-1. Log in to your Primagas customer portal at https://kunden.primagas.de
-2. Your Account ID is typically displayed in your account overview
-3. For most installations:
-   - If your Account ID is `821465`
-   - Then Delivery Point ID is `821465_T_1`
-   - And Asset ID is `821465_T_1`
+Delivery points are read from the account's `deliveryAddressId` values; tank IDs
+are read from the delivery point's assets. Single results are selected
+automatically. Multiple delivery points or tanks produce a selection step.
+Meters and other non-tank assets are excluded. Missing delivery points or tanks
+produce an explicit setup error rather than guessed identifiers.
+
+Manual IDs override discovery independently. All resolved IDs are saved in the
+integration configuration.
 
 ## Sensors
 
 The integration creates the following sensors:
 
 - **Tank Level**: Current tank level as a percentage (0-100%)
-- **Tank Volume**: Current tank volume in liters
+- **Tank Volume**: Current filling volume in liters, reported by the assets API
 - **Last Reading**: Timestamp of the last meter reading
+- **Tank Capacity**: Total tank capacity in liters
+- **Estimated Remaining Days**: The portal's stock forecast
+- **Predicted Order / Delivery / Runout**: The portal's forecast dates
+- **Last Internal / External Inspection**: The tank's inspection dates
+
+Tank number, status, telemetry availability, installation type, color, maximum
+filling level/volume, and replenishment information are available as sensor
+attributes. Forecasts are estimates from Primagas, not new meter measurements.
+Missing optional values are marked unavailable rather than invented.
+
+The initial readings are fetched immediately when the integration is set up or
+reloaded. A recent API fetch does not imply a recent tank measurement; **Last
+Reading** shows the timestamp provided by Primagas.
+
+### Polling options
+
+The default polling interval is **180 minutes (three hours)**. Under
+**Settings > Devices & services > Primagas > Configure**, set **Polling interval
+(minutes)** to **15** for updates every fifteen minutes. Saving the options reloads
+the integration and immediately fetches current data.
+
+If credentials change or access is rejected, Home Assistant offers a
+reauthentication flow for the existing tank.
 
 ## API Information
 
@@ -86,6 +113,9 @@ This integration uses the Primagas API endpoints:
 
 - **Login**: `https://login.primagas.de/...` (OAuth2 authentication)
 - **Tank Data**: `https://api.shvenergy.com/assets-api/v1/business-units/DE-PG/accounts/{account_id}/delivery-points/{delivery_point_id}/assets/{asset_id}/readings`
+- **Tank Metadata**: `https://api.shvenergy.com/assets-api/v1/business-units/DE-PG/accounts/{account_id}/delivery-points/{delivery_point_id}/assets`
+- **Linked Accounts**: The portal's authenticated `user-info` API, using `user.group-scopes[].scope.account`
+- **Delivery Points**: `https://api.shvenergy.com/customer-portals-api/v1/business-units/DE-PG/accounts/{account_id}/delivery-points`
 
 ## Authentication Note
 

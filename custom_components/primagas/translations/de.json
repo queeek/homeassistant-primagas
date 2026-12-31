@@ -3,23 +3,83 @@
     "step": {
       "user": {
         "title": "Primagas Tank Monitor",
-        "description": "Richten Sie Ihre Primagas Tank-Überwachung ein.\n\nSie benötigen:\n- Ihre Primagas Anmeldedaten\n- Konto-ID (in Ihrem Primagas Portal zu finden)\n- Lieferstellen-ID (normalerweise Konto-ID + '_T_1')\n- Anlagen-ID (normalerweise Konto-ID + '_T_1')\n\nBeispiel: Wenn Ihre Konto-ID '821465' ist, dann:\n- Lieferstellen-ID: '821465_T_1'\n- Anlagen-ID: '821465_T_1'",
+        "description": "Geben Sie Ihre Primagas-Zugangsdaten ein. Konto, Lieferstelle und Tank werden automatisch ermittelt. Bei mehreren Treffern können Sie diese in den nächsten Schritten auswählen.\n\nLieferstellen-ID und Anlagen-ID sind optionale manuelle Vorgaben. Lassen Sie die Felder für die automatische Erkennung leer.",
         "data": {
           "username": "Benutzername",
           "password": "Passwort",
-          "account_id": "Konto-ID",
-          "delivery_point_id": "Lieferstellen-ID",
+          "delivery_point_id": "Lieferstellen-ID (optional)",
+          "asset_id": "Anlagen-ID (optional)"
+        }
+      },
+      "account": {
+        "title": "Primagas-Konto auswählen",
+        "description": "Mit Ihrem Login sind mehrere Konten verknüpft. Wählen Sie das Konto für diesen Tank aus.",
+        "data": {
+          "account_id": "Konto-ID"
+        }
+      },
+      "delivery_point": {
+        "title": "Primagas-Lieferstelle auswählen",
+        "description": "Zum gewählten Konto gehören mehrere Lieferstellen. Wählen Sie die Lieferstelle Ihres Tanks aus.",
+        "data": {
+          "delivery_point_id": "Lieferstellen-ID"
+        }
+      },
+      "asset": {
+        "title": "Primagas-Tank auswählen",
+        "description": "Zur gewählten Lieferstelle gehören mehrere Tanks. Wählen Sie den zu überwachenden Tank aus.",
+        "data": {
           "asset_id": "Anlagen-ID"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Erneut bei Primagas anmelden",
+        "description": "Geben Sie Ihre aktuellen Primagas-Zugangsdaten ein. Die bestehende Tankkonfiguration bleibt erhalten.",
+        "data": {
+          "username": "Benutzername",
+          "password": "Passwort"
         }
       }
     },
     "error": {
-      "cannot_connect": "Verbindung zur Primagas API fehlgeschlagen. Bitte überprüfen Sie Ihre Netzwerkverbindung und versuchen Sie es erneut.",
+      "cannot_connect": "Primagas-Tankdaten konnten nicht abgerufen werden. Prüfen Sie die Verbindung, Ihre Tank-IDs und die Home-Assistant-Protokolle.",
       "invalid_auth": "Ungültige Anmeldedaten. Bitte überprüfen Sie Ihren Benutzernamen und Ihr Passwort.",
+      "no_accounts": "Mit diesem Login sind keine Konten verknüpft. Prüfen Sie Ihren Kontozugriff im Primagas-Kundenportal.",
+      "invalid_account": "Wählen Sie eines der mit Ihrem Login verknüpften Konten aus.",
+      "no_delivery_points": "Zu diesem Konto gehören keine Lieferstellen. Prüfen Sie Ihren Zugriff im Primagas-Kundenportal.",
+      "no_assets": "An dieser Lieferstelle wurden keine Tanks gefunden. Wählen Sie eine andere Lieferstelle oder prüfen Sie das Primagas-Kundenportal.",
+      "invalid_delivery_point": "Wählen Sie eine Lieferstelle dieses Kontos aus.",
+      "invalid_asset": "Wählen Sie einen Tank dieser Lieferstelle aus.",
       "unknown": "Unerwarteter Fehler aufgetreten. Bitte versuchen Sie es erneut."
     },
     "abort": {
-      "already_configured": "Dieser Primagas Tank ist bereits konfiguriert."
+      "already_configured": "Dieser Primagas Tank ist bereits konfiguriert.",
+      "reauth_successful": "Die Primagas-Anmeldung wurde erfolgreich aktualisiert."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Primagas-Abfrageintervall",
+        "description": "Legen Sie das Intervall in Minuten fest. Der Standard ist 180 (drei Stunden). Mit 15 erfolgt eine Abfrage alle fünfzehn Minuten.",
+        "data": {
+          "scan_interval": "Abfrageintervall (Minuten)"
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "tank_level": {"name": "Füllstand"},
+      "tank_volume": {"name": "Tankinhalt"},
+      "last_reading": {"name": "Letzte Messung"},
+      "tank_capacity": {"name": "Tankkapazität"},
+      "remaining_days": {"name": "Geschätzte Restlaufzeit"},
+      "next_delivery": {"name": "Prognostizierte Lieferung"},
+      "next_order": {"name": "Prognostizierte Bestellung"},
+      "predicted_runout": {"name": "Prognostizierte Leerung"},
+      "last_inner_maintenance": {"name": "Letzte innere Prüfung"},
+      "last_outer_maintenance": {"name": "Letzte äußere Prüfung"}
     }
   }
 }
